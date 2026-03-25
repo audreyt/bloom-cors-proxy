@@ -5,8 +5,8 @@ const REPORT_PREFIX = "/report";
 const REPORT_ASSET_PREFIX = "/__report_asset";
 const DEMO_CANONICAL_PATH = "/demo/oxford";
 const DEMO_UPSTREAM_PATH = "/demo/contribute";
-const SENSEMAKING_REPORT_URL = "https://civic.ai/sensemaker.html";
-const BLOOM_REPORT_URL = "https://civic.ai/bloom-report.html";
+const SENSEMAKING_REPORT_URL = "https://civic.ai/sensemaker/";
+const BLOOM_REPORT_URL = "https://bloom.civic.ai/report/";
 const CLOSED_DEMO_PATHS = new Set([
   "/demo/about-you",
   "/demo/contribute",
