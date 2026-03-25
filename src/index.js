@@ -5,6 +5,16 @@ const REPORT_PREFIX = "/report";
 const REPORT_ASSET_PREFIX = "/__report_asset";
 const DEMO_CANONICAL_PATH = "/demo/oxford";
 const DEMO_UPSTREAM_PATH = "/demo/contribute";
+const SENSEMAKING_REPORT_URL = "https://civic.ai/sensemaker.html";
+const BLOOM_REPORT_URL = "https://civic.ai/bloom-report.html";
+const CLOSED_DEMO_PATHS = new Set([
+  "/demo/about-you",
+  "/demo/contribute",
+  "/demo/deliberation",
+  "/demo/learn",
+  "/demo/pop-quiz",
+  "/demo/profile"
+]);
 
 const BRAND_STYLE = `
 <style id="civic-bloom-brand">
@@ -133,6 +143,34 @@ const BRAND_STYLE = `
     background: rgba(255, 255, 255, 0.14) !important;
     border-color: rgba(201, 169, 97, 0.72) !important;
     color: #ffffff !important;
+  }
+
+  .app-shell .civic-demo-link-cluster {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .app-shell .civic-demo-report-panel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12) !important;
+  }
+
+  .app-shell .civic-demo-closed-copy {
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-family: var(--font-sans) !important;
+    font-size: 0.96rem !important;
+    font-weight: 500 !important;
+    line-height: 1.45 !important;
+    letter-spacing: 0.02em !important;
   }
 
   .app-shell > div > header [class*="bg-foreground"] {
@@ -405,7 +443,59 @@ const LANDING_DOT_SCRIPT = `
 const DEMO_REPORT_BUTTON_SCRIPT = `
 <script id="civic-demo-report-button">
 (() => {
-  const REPORT_HREF = "https://bloom.civic.ai/report/";
+  const BUTTONS = [
+    { href: "${SENSEMAKING_REPORT_URL}", label: "SENSEMAKING ↗" },
+    { href: "${BLOOM_REPORT_URL}", label: "REPORT ↗" }
+  ];
+
+  function buildLinkCluster(documentRef) {
+    const cluster = documentRef.createElement('div');
+    cluster.className = 'civic-demo-link-cluster';
+    cluster.dataset.civicDemoLinks = '1';
+    for (const button of BUTTONS) {
+      const link = documentRef.createElement('a');
+      link.href = button.href;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'civic-demo-report-link';
+      link.textContent = button.label;
+      cluster.appendChild(link);
+    }
+    return cluster;
+  }
+
+  function disableLiveInput(root = document) {
+    const buttons = Array.from(root.querySelectorAll('button'));
+    const shareButton = buttons.find((button) =>
+      /share your own response/i.test((button.textContent || '').trim())
+    );
+
+    if (shareButton) {
+      const wrapper = shareButton.closest('button');
+      if (wrapper && wrapper.dataset.civicClosed !== '1') {
+        const panel = document.createElement('div');
+        panel.className = 'civic-demo-report-panel';
+        panel.dataset.civicClosed = '1';
+
+        const copy = document.createElement('div');
+        copy.className = 'civic-demo-closed-copy';
+        copy.textContent = 'Bloom input is now closed. Explore the reports instead.';
+
+        panel.appendChild(copy);
+        panel.appendChild(buildLinkCluster(document));
+        wrapper.replaceWith(panel);
+      }
+    }
+
+    const actionButton = buttons.find((button) =>
+      /^(agree|disagree|skip|end)$/i.test((button.textContent || '').trim())
+    );
+    const actionSection = actionButton?.closest('div.border-t') || actionButton?.closest('div[class*="border-t"]');
+    if (actionSection) {
+      actionSection.style.display = 'none';
+    }
+  }
+
   function enhance(root = document) {
     const spans = root.querySelectorAll ? root.querySelectorAll('span') : [];
     for (const span of spans) {
@@ -419,17 +509,12 @@ const DEMO_REPORT_BUTTON_SCRIPT = `
       ) {
         continue;
       }
-      const link = document.createElement('a');
-      link.href = REPORT_HREF;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.dataset.civicDemoReport = '1';
-      link.className = 'civic-demo-report-link';
-      link.textContent = 'REPORT ↗';
       badge.dataset.civicDemoReportDone = '1';
-      badge.replaceWith(link);
-      return;
+      badge.replaceWith(buildLinkCluster(document));
+      break;
     }
+
+    disableLiveInput(root);
   }
   const run = () => {
     enhance(document);
@@ -614,6 +699,10 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/demo" || url.pathname === "/demo/") {
+      return Response.redirect(`${url.origin}${DEMO_CANONICAL_PATH}`, 302);
+    }
+
+    if (CLOSED_DEMO_PATHS.has(url.pathname)) {
       return Response.redirect(`${url.origin}${DEMO_CANONICAL_PATH}`, 302);
     }
 
