@@ -44,5 +44,4 @@ This repository is intentionally secret-free.
 
 ## License
 
-GNU Affero General Public License v3.0 or later.
-
+CC0 1.0 Universal.
